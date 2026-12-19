@@ -1,0 +1,37 @@
+{
+  "data": "synthetic topic documents; reference = the 3 core sentences",
+  "n_documents": 80,
+  "summary_sentences": 3,
+  "textrank_rouge_f1": {
+    "rouge1": 0.6797,
+    "rouge2": 0.6275,
+    "rougeL": 0.5223,
+    "core_sentence_recall": 0.6667
+  },
+  "centroid_rouge_f1": {
+    "rouge1": 0.8199,
+    "rouge2": 0.7754,
+    "rougeL": 0.6199,
+    "core_sentence_recall": 0.8167
+  },
+  "example": {
+    "topic": "rail",
+    "document": [
+      "A passenger bought coffee from the station kiosk before boarding.",
+      "High speed rail connects major cities with frequent fast trains.",
+      "Researchers are developing vaccines for malaria and dengue fever.",
+      "Solar farms now supply a growing share of electricity in sunny regions.",
+      "The committee published its annual report on Monday morning.",
+      "Modern trains use electric motors powered by overhead wires.",
+      "Rail travel produces fewer emissions per passenger than flying.",
+      "The survey collected responses from several hundred households.",
+      "Workers painted the platform benches bright green this spring."
+    ],
+    "textrank_summary": [
+      "A passenger bought coffee from the station kiosk before boarding.",
+      "High speed rail connects major cities with frequent fast trains.",
+      "Rail travel produces fewer emissions per passenger than flying."
+    ],
+    "reference_summary": "Rail travel produces fewer emissions per passenger than flying. Modern trains use electric motors powered by overhead wires. High speed rail connects major cities with frequent fast trains."
+  }
+}
