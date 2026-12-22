@@ -48,5 +48,24 @@ class TestSummarize(unittest.TestCase):
             self.assertTrue(doc.reference_summary)
 
 
+
+class TestSecurityBounds(unittest.TestCase):
+    def test_summarize_rejects_too_many_sentences(self):
+        with self.assertRaises(ValueError):
+            summarize(["Cats sleep."] * 501, k=3)
+
+    def test_summarize_rejects_too_many_tokens(self):
+        with self.assertRaises(ValueError):
+            summarize(["word " * 50_001], k=1)
+
+    def test_rouge_l_rejects_oversized_inputs(self):
+        big = "word " * 2_001
+        with self.assertRaises(ValueError):
+            rouge_l(big, "word")
+        with self.assertRaises(ValueError):
+            rouge_l("word", big)
+        with self.assertRaises(ValueError):
+            rouge_all(big, big)
+
 if __name__ == "__main__":
     unittest.main()

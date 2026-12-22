@@ -21,6 +21,25 @@ STOPWORDS = set(
 _TOKEN = re.compile(r"[a-z0-9]+")
 
 
+MAX_SENTENCES = 500
+MAX_SUMMARIZE_TOKENS = 50_000
+MAX_ROUGE_TOKENS = 2_000
+
+
+def _check_document(sentences: list[str]) -> None:
+    """Bound the O(n^2) sentence graph / TF-IDF matrix before building it."""
+    if len(sentences) > MAX_SENTENCES:
+        raise ValueError(f"at most {MAX_SENTENCES} sentences are supported")
+    if sum(len(tokenize(s)) for s in sentences) > MAX_SUMMARIZE_TOKENS:
+        raise ValueError(f"at most {MAX_SUMMARIZE_TOKENS} tokens are supported")
+
+
+def _check_rouge_tokens(cand: list[str], ref: list[str]) -> None:
+    if len(cand) > MAX_ROUGE_TOKENS or len(ref) > MAX_ROUGE_TOKENS:
+        raise ValueError(
+            f"ROUGE inputs are capped at {MAX_ROUGE_TOKENS} tokens each")
+
+
 def tokenize(text: str) -> list[str]:
     return _TOKEN.findall(text.lower())
 
@@ -31,6 +50,7 @@ def content_tokens(text: str) -> list[str]:
 
 def tfidf_matrix(sentences: list[str]) -> np.ndarray:
     """Row-normalised TF-IDF matrix (sentences x vocabulary)."""
+    _check_document(sentences)
     docs = [content_tokens(s) for s in sentences]
     vocab = sorted({t for d in docs for t in d})
     index = {t: i for i, t in enumerate(vocab)}
@@ -88,6 +108,10 @@ def centroid_scores(sentences: list[str]) -> np.ndarray:
 
 def summarize(sentences: list[str], k: int = 3, method: str = "textrank") -> list[int]:
     """Return indices of the top-k sentences, in document order."""
+    _check_document(sentences)
+    if isinstance(k, bool) or not isinstance(k, int):
+        raise ValueError("k must be an integer")
+    k = max(1, k)
     if k >= len(sentences):
         return list(range(len(sentences)))
     scores = textrank_scores(sentences) if method == "textrank" else centroid_scores(sentences)
@@ -108,7 +132,9 @@ def _f1(overlap: float, cand_total: float, ref_total: float) -> dict:
 
 
 def rouge_n(candidate: str, reference: str, n: int) -> dict:
-    cand, ref = _ngrams(tokenize(candidate), n), _ngrams(tokenize(reference), n)
+    cand_tokens, ref_tokens = tokenize(candidate), tokenize(reference)
+    _check_rouge_tokens(cand_tokens, ref_tokens)
+    cand, ref = _ngrams(cand_tokens, n), _ngrams(ref_tokens, n)
     overlap = sum((cand & ref).values())
     return _f1(overlap, sum(cand.values()), sum(ref.values()))
 
@@ -126,6 +152,8 @@ def _lcs_length(a: list[str], b: list[str]) -> int:
 
 def rouge_l(candidate: str, reference: str) -> dict:
     cand, ref = tokenize(candidate), tokenize(reference)
+    # LCS dynamic programming is O(len(cand) * len(ref)); cap both sides.
+    _check_rouge_tokens(cand, ref)
     return _f1(_lcs_length(cand, ref), len(cand), len(ref))
 
 
